@@ -1,11 +1,12 @@
 import React, { useState } from "react";
-import { motion } from "framer-motion";
+import { motion, MotionConfig } from "framer-motion";
 import {
   ArrowRightLeft,
   Bell,
   BrainCircuit,
   Building2,
   ChevronRight,
+  Download,
   ShieldCheck,
   LineChart,
   Globe,
@@ -16,6 +17,16 @@ import { Button } from "@/components/ui/button";
 import { translations } from "../translations";
 
 type Lang = "en" | "el";
+
+const PDF_PATHS: Record<Lang, string> = {
+  en: "pdf/asset-dynamics-en.pdf",
+  el: "pdf/asset-dynamics-el.pdf",
+};
+
+function pdfHref(lang: Lang) {
+  const base = import.meta.env.BASE_URL;
+  return `${base}${base.endsWith("/") ? "" : "/"}${PDF_PATHS[lang]}`;
+}
 
 const fadeUp = {
   hidden: { opacity: 0, y: 30 },
@@ -46,49 +57,85 @@ const outcomeIcons = [
   <Globe className="w-5 h-5 text-accent" />,
 ];
 
-export default function LandingPage() {
-  const [lang, setLang] = useState<Lang>("en");
+interface LandingPageProps {
+  pdfLang?: Lang | null;
+}
+
+export default function LandingPage({ pdfLang = null }: LandingPageProps) {
+  const isPdf = pdfLang !== null;
+  const [lang, setLang] = useState<Lang>(pdfLang ?? "en");
   const t = translations[lang];
 
-  return (
+  const content = (
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary selection:text-primary-foreground">
       {/* ── Nav ── */}
-      <nav className="fixed top-0 w-full z-50 bg-background/80 backdrop-blur-md border-b border-border/50">
-        <div className="container mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-sm bg-primary flex items-center justify-center">
-              <Building2 className="w-4 h-4 text-primary-foreground" />
+      {!isPdf && (
+        <nav className="fixed top-0 w-full z-50 bg-background/80 backdrop-blur-md border-b border-border/50">
+          <div className="container mx-auto px-6 h-16 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-sm bg-primary flex items-center justify-center">
+                <Building2 className="w-4 h-4 text-primary-foreground" />
+              </div>
+              <span className="text-lg font-serif font-bold tracking-tight">
+                Recognyte <span className="text-muted-foreground font-normal">|</span>{" "}
+                Asset Dynamics
+              </span>
             </div>
-            <span className="text-lg font-serif font-bold tracking-tight">
-              Recognyte <span className="text-muted-foreground font-normal">|</span>{" "}
-              Asset Dynamics
-            </span>
-          </div>
-          <div className="hidden md:flex items-center gap-7 text-sm font-medium text-muted-foreground">
-            <a href="#problem" className="hover:text-foreground transition-colors">{t.nav.whyNow}</a>
-            <a href="#solution" className="hover:text-foreground transition-colors">{t.nav.platform}</a>
-            <a href="#how" className="hover:text-foreground transition-colors">{t.nav.implementation}</a>
-            <a href="#proof" className="hover:text-foreground transition-colors">{t.nav.proof}</a>
-            <div className="flex items-center bg-muted/60 p-0.5 rounded-full border border-border/40 ml-2">
-              <button
-                onClick={() => setLang("en")}
-                className={`px-2.5 py-0.5 rounded-full text-xs font-bold transition-all ${lang === "en" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+            <div className="hidden md:flex items-center gap-5 text-sm font-medium text-muted-foreground">
+              <a href="#problem" className="hover:text-foreground transition-colors">{t.nav.whyNow}</a>
+              <a href="#solution" className="hover:text-foreground transition-colors">{t.nav.platform}</a>
+              <a href="#how" className="hover:text-foreground transition-colors">{t.nav.implementation}</a>
+              <a href="#proof" className="hover:text-foreground transition-colors">{t.nav.proof}</a>
+              <a
+                href={pdfHref(lang)}
+                download
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border/60 bg-background hover:bg-muted text-foreground transition-colors"
+                title={lang === "el" ? "Λήψη PDF" : "Download PDF"}
               >
-                EN
-              </button>
-              <button
-                onClick={() => setLang("el")}
-                className={`px-2.5 py-0.5 rounded-full text-xs font-bold transition-all ${lang === "el" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
-              >
-                EL
-              </button>
+                <Download className="w-3.5 h-3.5" />
+                <span className="text-xs font-bold uppercase tracking-wider">PDF</span>
+              </a>
+              <div className="flex items-center bg-muted/60 p-0.5 rounded-full border border-border/40 ml-1">
+                <button
+                  onClick={() => setLang("en")}
+                  className={`px-2.5 py-0.5 rounded-full text-xs font-bold transition-all ${lang === "en" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+                >
+                  EN
+                </button>
+                <button
+                  onClick={() => setLang("el")}
+                  className={`px-2.5 py-0.5 rounded-full text-xs font-bold transition-all ${lang === "el" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+                >
+                  EL
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      </nav>
+        </nav>
+      )}
+
+      {/* ── PDF Header (static brand strip, only in PDF mode) ── */}
+      {isPdf && (
+        <header className="border-b border-border bg-background py-6">
+          <div className="max-w-4xl mx-auto px-6 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-sm bg-primary flex items-center justify-center">
+                <Building2 className="w-4 h-4 text-primary-foreground" />
+              </div>
+              <span className="text-lg font-serif font-bold tracking-tight">
+                Recognyte <span className="text-muted-foreground font-normal">|</span>{" "}
+                Asset Dynamics
+              </span>
+            </div>
+            <div className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+              {lang === "el" ? "Πρόταση για τη Μασούτης" : "Pitch for Masoutis"}
+            </div>
+          </div>
+        </header>
+      )}
 
       {/* ── Hero ── */}
-      <section className="pt-36 pb-20 md:pt-48 md:pb-28">
+      <section className={isPdf ? "pt-16 pb-16" : "pt-36 pb-20 md:pt-48 md:pb-28"}>
         <div className="max-w-3xl mx-auto px-6 text-center">
           <motion.div initial="hidden" animate="visible" variants={stagger(0.12)}>
             <motion.div
@@ -306,43 +353,45 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ── Video ── */}
-      <section className="py-20 md:py-28 border-t border-border bg-muted/30">
-        <div className="max-w-4xl mx-auto px-6 text-center">
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={viewportOnce}
-            variants={stagger(0.08)}
-          >
-            <motion.p
-              variants={fadeUp}
-              className="text-sm font-semibold uppercase tracking-[0.2em] text-accent mb-4"
+      {/* ── Video (omitted in PDF) ── */}
+      {!isPdf && (
+        <section className="py-20 md:py-28 border-t border-border bg-muted/30">
+          <div className="max-w-4xl mx-auto px-6 text-center">
+            <motion.div
+              initial="hidden"
+              whileInView="visible"
+              viewport={viewportOnce}
+              variants={stagger(0.08)}
             >
-              {t.video.kicker}
-            </motion.p>
-            <motion.h2
-              variants={fadeUp}
-              className="text-3xl md:text-4xl font-serif font-bold mb-4"
-            >
-              {t.video.title}
-            </motion.h2>
-            <motion.p
-              variants={fadeUp}
-              className="text-muted-foreground text-lg mb-10 max-w-2xl mx-auto leading-relaxed"
-            >
-              {t.video.body}
-            </motion.p>
-            <motion.div variants={fadeUp} className="mx-auto max-w-3xl w-full">
-              <div className="rounded-2xl overflow-hidden border border-border shadow-2xl bg-card ring-1 ring-black/5">
-                <video controls className="w-full aspect-video bg-black">
-                  <source src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4" type="video/mp4" />
-                </video>
-              </div>
+              <motion.p
+                variants={fadeUp}
+                className="text-sm font-semibold uppercase tracking-[0.2em] text-accent mb-4"
+              >
+                {t.video.kicker}
+              </motion.p>
+              <motion.h2
+                variants={fadeUp}
+                className="text-3xl md:text-4xl font-serif font-bold mb-4"
+              >
+                {t.video.title}
+              </motion.h2>
+              <motion.p
+                variants={fadeUp}
+                className="text-muted-foreground text-lg mb-10 max-w-2xl mx-auto leading-relaxed"
+              >
+                {t.video.body}
+              </motion.p>
+              <motion.div variants={fadeUp} className="mx-auto max-w-3xl w-full">
+                <div className="rounded-2xl overflow-hidden border border-border shadow-2xl bg-card ring-1 ring-black/5">
+                  <video controls className="w-full aspect-video bg-black">
+                    <source src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4" type="video/mp4" />
+                  </video>
+                </div>
+              </motion.div>
             </motion.div>
-          </motion.div>
-        </div>
-      </section>
+          </div>
+        </section>
+      )}
 
       {/* ── CTA ── */}
       <section className="py-28 md:py-36 relative overflow-hidden">
@@ -393,4 +442,9 @@ export default function LandingPage() {
       </footer>
     </div>
   );
+
+  if (isPdf) {
+    return <MotionConfig reducedMotion="always">{content}</MotionConfig>;
+  }
+  return content;
 }
