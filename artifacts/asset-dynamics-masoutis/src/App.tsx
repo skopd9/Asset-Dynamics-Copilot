@@ -1,6 +1,6 @@
 import { Switch, Route, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -9,6 +9,12 @@ import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
 const PASSWORD = "Masoutis!";
+
+function getPdfLang(): "en" | "el" | null {
+  if (typeof window === "undefined") return null;
+  const param = new URLSearchParams(window.location.search).get("pdf");
+  return param === "en" || param === "el" ? param : null;
+}
 
 function PasswordGate({ onUnlock }: { onUnlock: () => void }) {
   const [value, setValue] = useState("");
@@ -64,7 +70,8 @@ function PasswordGate({ onUnlock }: { onUnlock: () => void }) {
 
 function Router() {
   const isDev = import.meta.env.DEV;
-  const [unlocked, setUnlocked] = useState(isDev);
+  const pdfLang = useMemo(() => getPdfLang(), []);
+  const [unlocked, setUnlocked] = useState(isDev || pdfLang !== null);
 
   if (!unlocked) {
     return <PasswordGate onUnlock={() => setUnlocked(true)} />;
@@ -72,7 +79,7 @@ function Router() {
 
   return (
     <Switch>
-      <Route path="/" component={LandingPage} />
+      <Route path="/" component={() => <LandingPage pdfLang={pdfLang} />} />
       <Route component={NotFound} />
     </Switch>
   );
